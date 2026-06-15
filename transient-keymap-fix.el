@@ -110,15 +110,18 @@ Example — hardcoded Russian ЙЦУКЕН table (no reverse-im dependency):
   :type 'function
   :group 'transient-keymap-fix)
 
-(defcustom transient-keymap-fix-latin-ranges '((65 . 90) (97 . 122))
+(defcustom transient-keymap-fix-latin-ranges '((65 . 90) (97 . 122)
+                                                (96 . 96) (126 . 126))
   "List of (FROM . TO) character code ranges considered \"Latin keys\".
 
 Only characters in these ranges found as direct bindings in the transient
 keymap will have non-Latin equivalents added.
 
-The default covers standard ASCII a-z (97–122) and A-Z (65–90).  If your
-transient uses bindings outside this range that you also want translated,
-add the appropriate range here."
+The default covers standard ASCII a-z (97–122) and A-Z (65–90), plus the
+backtick ` (96) and tilde ~ (126): on the Russian ЙЦУКЕН layout these
+physical keys emit ё/Ё, so a transient binding on ` or ~ would otherwise be
+unreachable from that layout.  If your transient uses bindings outside these
+ranges that you also want translated, add the appropriate range here."
   :type '(repeat (cons (integer :tag "From char code")
                        (integer :tag "To char code")))
   :group 'transient-keymap-fix)
