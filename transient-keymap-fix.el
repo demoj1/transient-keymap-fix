@@ -155,23 +155,24 @@ ranges that you also want translated, add the appropriate range here."
 ;;; Core logic
 
 (defun transient-keymap-fix--patch-map ()
-  "Add non-Latin key bindings to the currently active transient keymap.
-
-Iterates over every direct binding in `transient--transient-map'.  For
-each Latin character key found, computes its non-Latin equivalent via
-`transient-keymap-fix-translate-function' and adds the extra binding.
-Already-present non-Latin bindings are left untouched."
+  "Translate direct bindings in the active transient and its prefix maps.
+Preserve explicit bindings and leave inherited maps alone."
   (when (keymapp transient--transient-map)
-    (map-keymap-internal
-     (lambda (key cmd)
-       (when (and (characterp key) (transient-keymap-fix--latin-p key))
-         (let ((alt (transient-keymap-fix--translate key)))
-           (when (and alt
-                      (not (eq alt key))
-                      ;; Don't clobber an existing explicit binding.
-                      (not (lookup-key transient--transient-map (vector alt))))
-             (define-key transient--transient-map (vector alt) cmd)))))
-     transient--transient-map)))
+    (let ((pending (list transient--transient-map)) seen)
+      (while pending
+        (let ((map (pop pending)))
+          (push map seen)
+          (map-keymap-internal
+           (lambda (key cmd)
+             (when (and (consp cmd) (keymapp cmd)
+                        (not (memq cmd seen)) (not (memq cmd pending)))
+               (push cmd pending))
+             (when (and (characterp key) (transient-keymap-fix--latin-p key))
+               (let ((alt (transient-keymap-fix--translate key)))
+                 (when (and alt (not (eq alt key))
+                            (not (lookup-key map (vector alt))))
+                   (define-key map (vector alt) cmd)))))
+           map))))))
 
 ;;; Hooks and advice
 
